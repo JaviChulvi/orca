@@ -11,14 +11,19 @@ export type HardWrappedPathFragmentRow = {
 }
 
 const HARD_WRAPPED_PATH_CHAR_SOURCE = String.raw`[\p{L}\p{N}\p{M}._~@%+=:,/\\()-]`
+const HARD_WRAPPED_FOLDER_HASH_PREFIX_SOURCE = String.raw`(?:^|[^\p{L}\p{N}\p{M}._-])[CFJQ]`
 // Why: `#` stays in `C#` folders like `LOCAL_PATH_FOLDER_MARK`, while anchors (`on.tsx#anchor`) still end a wrapped path.
-const HARD_WRAPPED_FOLDER_HASH_SOURCE = String.raw`(?<=[\\/][CFJQ])#(?=[\\/]|$)`
+const HARD_WRAPPED_FOLDER_HASH_SOURCE = String.raw`(?<=${HARD_WRAPPED_FOLDER_HASH_PREFIX_SOURCE})#(?=[\\/]|$)`
+const HARD_WRAPPED_FOLDER_HASH_PREFIX_PATTERN = new RegExp(
+  `${HARD_WRAPPED_FOLDER_HASH_PREFIX_SOURCE}$`,
+  'u'
+)
 const HARD_WRAPPED_PATH_FRAGMENT_PATTERN = new RegExp(
   `^(?:${HARD_WRAPPED_PATH_CHAR_SOURCE}|${HARD_WRAPPED_FOLDER_HASH_SOURCE})+$`,
   'u'
 )
 const HARD_WRAPPED_PATH_START_PATTERN = new RegExp(
-  String.raw`(?:^|[\s•*>(-])(?:~|[A-Za-z]:|[\p{L}\p{N}\p{M}._-]+)?[\\/](?:${HARD_WRAPPED_PATH_CHAR_SOURCE}|${HARD_WRAPPED_FOLDER_HASH_SOURCE})*$`,
+  String.raw`(?:^|[\s•*>(-])(?:~|[A-Za-z]:|(?<![\p{L}\p{N}\p{M}._-])[CFJQ]#|[\p{L}\p{N}\p{M}._-]+)?[\\/](?:${HARD_WRAPPED_PATH_CHAR_SOURCE}|${HARD_WRAPPED_FOLDER_HASH_SOURCE})*$`,
   'u'
 )
 const HARD_WRAPPED_PATH_CHAR_PATTERN = new RegExp(`^${HARD_WRAPPED_PATH_CHAR_SOURCE}$`, 'u')
@@ -33,7 +38,8 @@ function isHardWrappedPathCharAt(text: string, start: number, end: number): bool
     return HARD_WRAPPED_PATH_CHAR_PATTERN.test(text.slice(start, end))
   }
   return (
-    /[\\/][CFJQ]$/.test(text.slice(0, start)) && (end === text.length || /[\\/]/.test(text[end]))
+    HARD_WRAPPED_FOLDER_HASH_PREFIX_PATTERN.test(text.slice(0, start)) &&
+    (end === text.length || /[\\/]/.test(text[end]))
   )
 }
 
